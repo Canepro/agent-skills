@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="${CODEX_SKILLS_BACKUP_DIR:-$HOME/src/codex-skills-backups/codex-skills}"
+BACKUP_DIR="${AGENT_SKILLS_BACKUP_DIR:-${CODEX_SKILLS_BACKUP_DIR:-$HOME/src/agent-skills-backups/agent-skills}}"
 
 mkdir -p "$BACKUP_DIR"
 rsync -a --delete "$REPO_DIR/" "$BACKUP_DIR/"

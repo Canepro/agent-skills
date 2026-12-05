@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_SLUG="${CODEX_SKILLS_REPO:-Canepro/codex-skills}"
-TARGET_DIR="${CODEX_SKILLS_DIR:-$HOME/src/codex-skills}"
+REPO_SLUG="${AGENT_SKILLS_REPO:-${CODEX_SKILLS_REPO:-Canepro/agent-skills}}"
+TARGET_DIR="${AGENT_SKILLS_DIR:-${CODEX_SKILLS_DIR:-$HOME/src/agent-skills}}"
 TARGET_PARENT="$(dirname "$TARGET_DIR")"
 
 mkdir -p "$TARGET_PARENT"

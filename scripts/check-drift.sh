@@ -318,7 +318,7 @@ check_docs_sync() {
   print_list 'docs list names with no skills/ directory:' "$doc_missing_from_repo"
 }
 
-printf 'Checking codex-skills drift\n'
+printf 'Checking agent-skills drift\n'
 printf '  repo: %s\n' "$REPO_DIR"
 printf '  source: %s\n' "$SRC_DIR"
 

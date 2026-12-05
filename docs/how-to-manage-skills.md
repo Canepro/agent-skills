@@ -14,7 +14,7 @@ If a reusable skill should survive machine rebuilds or be shared across agent su
 To print the current list directly from repo state instead of reading this doc, run:
 
 ```bash
-bash ~/src/codex-skills/scripts/list-skills.sh
+bash ~/src/agent-skills/scripts/list-skills.sh
 ```
 
 ## Current available skills
@@ -63,7 +63,7 @@ Pinned system skills expected from Codex as of this commit:
 Run this on an existing machine:
 
 ```bash
-bash ~/src/codex-skills/scripts/bootstrap.sh
+bash ~/src/agent-skills/scripts/bootstrap.sh
 ```
 
 That will:
@@ -77,8 +77,8 @@ That will:
 
 ```bash
 gh auth login
-gh repo clone Canepro/codex-skills ~/src/codex-skills
-bash ~/src/codex-skills/scripts/bootstrap.sh
+gh repo clone Canepro/agent-skills ~/src/agent-skills
+bash ~/src/agent-skills/scripts/bootstrap.sh
 ```
 
 The drift check enforces the pinned system-skill contract under `${CODEX_HOME:-$HOME/.codex}/skills/.system`, the same runtime directory used by `system-skill-lock.sh`. User-installed skills remain under `~/.agents/skills`. This repo pins the five system skills shipped by Codex CLI 0.160.0 in `system-skills.lock`: `imagegen`, `openai-docs`, `review-agent`, `skill-creator`, and `skill-installer`.
@@ -86,7 +86,7 @@ The drift check enforces the pinned system-skill contract under `${CODEX_HOME:-$
 If `check-drift.sh` fails on the enforced `codex-system` section after an intentional Codex upgrade, inspect the change first. Only then refresh the lock intentionally:
 
 ```bash
-cd ~/src/codex-skills
+cd ~/src/agent-skills
 bash scripts/system-skill-lock.sh --write
 bash scripts/check-drift.sh
 ```
@@ -125,7 +125,7 @@ Use this when the skill should be available across machines or compatible agent 
 5. Install and validate:
 
 ```bash
-cd ~/src/codex-skills
+cd ~/src/agent-skills
 bash scripts/install.sh
 bash scripts/check-drift.sh
 ```
@@ -166,7 +166,7 @@ When editing a quarantined skill, preserve the added guard sections and the beha
 Run:
 
 ```bash
-bash ~/src/codex-skills/scripts/check-drift.sh
+bash ~/src/agent-skills/scripts/check-drift.sh
 ```
 
 Interpretation:
@@ -181,7 +181,7 @@ Interpretation:
 If non-repo entries differ between the installed trees, run:
 
 ```bash
-bash ~/src/codex-skills/scripts/sync-installed-extras.sh --sync
+bash ~/src/agent-skills/scripts/sync-installed-extras.sh --sync
 ```
 
 This mirrors private skills one way from `~/.agents/skills` into `~/.claude/skills` so Claude Code discovers them too. Claude-only externals are left alone, and skills listed in `~/.claude/skills/.codex-skills-claude-exclude` are skipped and removed from the Claude tree if present.

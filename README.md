@@ -1,4 +1,4 @@
-# codex-skills
+# agent-skills
 
 Portable skills for AI coding agents.
 
@@ -14,14 +14,14 @@ Rocket.Chat-specific ticket orchestration, customer data, private workflows, cre
 The easiest setup path is to ask your agent:
 
 ```text
-Set up the skills from https://github.com/Canepro/codex-skills for this environment.
+Set up the skills from https://github.com/Canepro/agent-skills for this environment.
 ```
 
 If you want to install manually:
 
 ```bash
-gh repo clone Canepro/codex-skills ~/src/codex-skills
-bash ~/src/codex-skills/scripts/bootstrap.sh
+gh repo clone Canepro/agent-skills ~/src/agent-skills
+bash ~/src/agent-skills/scripts/bootstrap.sh
 ```
 
 Restart your agent after installing so it can pick up the skills. Cursor reads from `~/.cursor/skills/`; Codex and Claude Code use their own install paths (see [docs/how-to-manage-skills.md](docs/how-to-manage-skills.md)).
