@@ -25,8 +25,14 @@ Use a TSV file with this header:
 ts\tphase\tdecision\twhy\tevidence\tresult
 ```
 
-Generate each timestamp from the current UTC clock with
-`date -u +%Y-%m-%dT%H:%M:%SZ`. Keep estimated event times in evidence, separate from the append timestamp. Never hand-type the append time.
+Generate each append timestamp from the current UTC clock with
+`date -u +%Y-%m-%dT%H:%M:%SZ` at the moment of writing. Never hand-type the
+append time. Keep estimated event times in `evidence`, separate from `ts`.
+
+Each cell stays on one line: replace tabs, carriage returns, and newlines with
+spaces. Prefix spreadsheet-formula starters (`=`, `+`, `-`, or `@`) with a
+single quote when content is not fully controlled. Serialize appends so
+concurrent writers never interleave rows.
 
 When `ledger-append` is installed, use its locked TSV writer:
 
@@ -35,15 +41,37 @@ ledger-append --ledger /path/to/ledger.tsv KEY DECISION WHY EVIDENCE NEXT
 ```
 
 Quote each field as one argument. KEY maps to `phase`, NEXT to `result`;
-`--ledger` defaults to `./ledger.tsv`. The helper generates the timestamp,
-escapes cells and serializes appends. If it is unavailable, use the current
-UTC clock in the existing append route. Keep the run-boundary and superseding
-row rules below; the helper does not infer them.
+`--ledger` defaults to `./ledger.tsv`. The helper's contract is to generate
+`ts` from the UTC clock, turn tabs, carriage returns, and newlines in every
+cell into spaces, quote-prefix every cell that starts with a formula starter,
+and hold a lock while it appends. Its escaping does not relax the rules above:
+still pass one-line values with no secrets or raw output. If the helper is
+missing, or you cannot confirm it meets this contract, append manually.
 
-Each cell stays on one line. Prefix spreadsheet-formula starters (`=`, `+`,
-`-`, or `@`) with a single quote when content is not fully controlled.
+Manual append, from a POSIX shell. Set `ledger`, `PHASE`, `DECISION`, `WHY`,
+`EVIDENCE`, and `RESULT` first, quoting each value as one shell word:
 
-- `ts`: ISO 8601 timestamp.
+```sh
+cell() { printf '%s' "$1" | tr '\t\r\n' '   ' | sed "s/^[=+@-]/'&/"; }
+until mkdir "$ledger.lock" 2>/dev/null; do sleep 1; done
+[ -s "$ledger" ] ||
+  printf 'ts\tphase\tdecision\twhy\tevidence\tresult\n' > "$ledger"
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  "$(cell "$PHASE")" "$(cell "$DECISION")" "$(cell "$WHY")" \
+  "$(cell "$EVIDENCE")" "$(cell "$RESULT")" >> "$ledger"
+rmdir "$ledger.lock"
+```
+
+The `mkdir` lock serializes writers that use it; the timestamp is taken while
+holding it, so row order matches `ts` order. The snippet quote-prefixes
+formula starters in every cell, which is always safe. If an append fails,
+remove the `.lock` directory only after confirming no other writer holds it.
+Do not edit the file in place or append with an editor.
+
+Neither route infers run-boundary or superseding rows. Choose `phase` and `why`
+by the rules below before appending.
+
+- `ts`: UTC ISO 8601 append timestamp from the clock.
 - `phase`: Short workstream or phase name, or the reserved value `start`
   for a run-boundary row (below).
 - `decision`: The choice made. On a `start` row, the `ts` range of the
