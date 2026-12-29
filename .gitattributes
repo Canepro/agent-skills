@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 skills/last30days/** whitespace=-blank-at-eol
+vendor/last30days/** whitespace=-blank-at-eol

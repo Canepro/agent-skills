@@ -76,34 +76,43 @@ requested OAuth scopes and keep group-claim/RBAC handling in the app config.
 
 ## Client Secret Handling Pattern
 
-Generate and stage the secret value without printing it:
+Use the deployment service principal approved for this app. Get its expected
+tenant and principal name from the deployment record. Stop if its session is
+missing or the identity differs. Never use a personal session for rotation.
+
+This Bash example assumes a noninteractive secret writer with the file
+interface shown below. Set `SECRET_CLI` to the trusted absolute executable
+path. Confirm that the writer is authorized for the destination before
+creating a credential. Keep the old credential until the new one works.
 
 ```bash
-SECRET_FILE="$(mktemp)"
-trap 'rm -f "$SECRET_FILE"' EXIT
-umask 077
-
-az ad app credential reset \
-  --id <client-id> \
-  --append \
-  --display-name "<rotation-label>" \
-  --years 1 \
-  --query password -o tsv | tr -d '\r\n' > "$SECRET_FILE"
-
-# Store through the approved secret manager. Example only; use repo-local path.
-infisical secrets set "<SECRET_NAME>=@${SECRET_FILE}" \
-  --env <env> \
-  --path <path> \
-  --projectId <project-id> \
-  --silent >/dev/null
+(
+  set -euo pipefail
+  set +x
+  umask 077
+  : "${EXPECTED_TENANT_ID:?}" "${EXPECTED_PRINCIPAL:?}" "${SECRET_CLI:?}"
+  : "${CLIENT_ID:?}" "${ROTATION_LABEL:?}" "${SECRET_NAME:?}" "${ROUTE:?}"
+  [[ $SECRET_CLI == /* && -f $SECRET_CLI && -x $SECRET_CLI ]]
+  tenant=$(az account show --query tenantId -o tsv)
+  principal=$(az account show --query user.name -o tsv)
+  kind=$(az account show --query user.type -o tsv)
+  [[ $tenant == "$EXPECTED_TENANT_ID" && $principal == "$EXPECTED_PRINCIPAL" ]]
+  [[ $kind == servicePrincipal ]]
+  SECRET_FILE="$(mktemp)"
+  trap 'rm -f "$SECRET_FILE"' EXIT
+  az ad app credential reset --id "$CLIENT_ID" --append \
+    --display-name "$ROTATION_LABEL" --years 1 --query password -o tsv |
+    tr -d '\r\n' > "$SECRET_FILE"
+  test -s "$SECRET_FILE"
+  "$SECRET_CLI" secret set "$SECRET_NAME" "$ROUTE" --file "$SECRET_FILE"
+)
 ```
 
-Important:
-
-- Use the client secret value, not the secret ID.
-- Strip trailing newlines before injecting into consumers.
-- Prefer `--from-literal` for Kubernetes secret keys when the source value is a
-  single credential string.
+If generation or delivery fails, check for an appended credential with the
+owner before retrying. Use the value, never the secret ID. If you also have
+approval to update Kubernetes, put that step inside the subshell immediately
+after the writer succeeds. Use `--from-file="clientSecret=$SECRET_FILE"` so
+the value stays out of arguments. The file is removed when the subshell exits.
 
 ## Argo CD Specifics
 

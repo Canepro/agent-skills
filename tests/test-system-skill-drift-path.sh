@@ -7,7 +7,7 @@ trap 'rm -rf "$TEST_ROOT"' EXIT
 
 fixture="$TEST_ROOT/repo"
 mkdir -p "$fixture" "$TEST_ROOT/runtime/skills/.system/builtin"
-cp -R "$REPO_DIR/scripts" "$REPO_DIR/skills" "$REPO_DIR/docs" "$fixture/"
+cp -R "$REPO_DIR/scripts" "$REPO_DIR/skills" "$REPO_DIR/docs" "$REPO_DIR/vendor" "$fixture/"
 cp "$REPO_DIR/README.md" "$REPO_DIR/vendor-skills.lock" "$fixture/"
 printf 'initial builtin\n' > "$TEST_ROOT/runtime/skills/.system/builtin/SKILL.md"
 

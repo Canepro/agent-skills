@@ -10,7 +10,10 @@ External consensus on writing agent skills, checked against this library on 2026
 - Never write persona descriptions ("Expert in X"). They describe a character, not a trigger.
 - Vendored skills keep their upstream wording. Skills imported from a vendor or
   another author, such as `last30days`, are not ours to trim or restyle; leave
-  their descriptions and bodies intact and route around them instead.
+  their descriptions and bodies intact. If unattended setup could expose
+  credentials, keep the original outside discovery and install a separate
+  local entry point. Preserve the upstream attribution, license and version.
+  Pin both files as described in [the vendor guide](how-to-manage-skills.md#vendored-upstream-skills).
 - The whole catalog is budgeted, not just each description: Codex advertises roughly 8,000 characters (about 2% of context) of skill metadata per session, shortens long descriptions first, and silently omits skills when still over budget. With a large installed set, every extra character raises some skill's omission risk, so keep descriptions tight and keep must-never-miss contracts (like the continuity layer) in always-loaded AGENTS.md guidance as the backstop, not only in a skill.
 
 ## Body
