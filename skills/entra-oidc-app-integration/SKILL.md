@@ -104,7 +104,11 @@ creating a credential. Keep the old credential until the new one works.
     stop "unexpected identity"
   [[ $kind == servicePrincipal ]] || stop "not a service principal"
   SECRET_FILE="$(mktemp)" || stop "temporary file"
-  trap 'rm -f "$SECRET_FILE"' EXIT
+  # A closed terminal sends a second signal, so ignore signals while removing.
+  trap 'trap "" HUP INT TERM; rm -f "$SECRET_FILE"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   az ad app credential reset --id "$CLIENT_ID" --append \
     --display-name "$ROTATION_LABEL" --years 1 --query password -o tsv |
     tr -d '\r\n' > "$SECRET_FILE" || stop "generation, check for a new credential"
