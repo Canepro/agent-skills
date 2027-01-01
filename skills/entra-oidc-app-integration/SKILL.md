@@ -76,34 +76,53 @@ requested OAuth scopes and keep group-claim/RBAC handling in the app config.
 
 ## Client Secret Handling Pattern
 
-Generate and stage the secret value without printing it:
+Use the deployment service principal approved for this app. Get its expected
+tenant and client ID from the deployment record. Set `EXPECTED_PRINCIPAL` to
+that client ID, which Azure CLI reports as the signed-in name of a service
+principal. Stop if its session is missing or the identity differs. Never use a
+personal session for rotation.
+
+This Bash example assumes a noninteractive secret writer with the file
+interface shown below. Set `SECRET_CLI` to the trusted absolute executable
+path. Confirm that the writer is authorized for the destination before
+creating a credential. Keep the old credential until the new one works.
 
 ```bash
-SECRET_FILE="$(mktemp)"
-trap 'rm -f "$SECRET_FILE"' EXIT
-umask 077
-
-az ad app credential reset \
-  --id <client-id> \
-  --append \
-  --display-name "<rotation-label>" \
-  --years 1 \
-  --query password -o tsv | tr -d '\r\n' > "$SECRET_FILE"
-
-# Store through the approved secret manager. Example only; use repo-local path.
-infisical secrets set "<SECRET_NAME>=@${SECRET_FILE}" \
-  --env <env> \
-  --path <path> \
-  --projectId <project-id> \
-  --silent >/dev/null
+(
+  set -euo pipefail
+  set +x
+  umask 077
+  # Explicit exits: set -e is ignored when a caller tests this block's status.
+  stop() { printf 'Rotation stopped: %s\n' "$1" >&2; exit 1; }
+  : "${EXPECTED_TENANT_ID:?}" "${EXPECTED_PRINCIPAL:?}" "${SECRET_CLI:?}"
+  : "${CLIENT_ID:?}" "${ROTATION_LABEL:?}" "${SECRET_NAME:?}" "${ROUTE:?}"
+  [[ $SECRET_CLI == /* && -f $SECRET_CLI && -x $SECRET_CLI ]] || stop "secret writer"
+  tenant=$(az account show --query tenantId -o tsv) || stop "Azure session"
+  principal=$(az account show --query user.name -o tsv) || stop "Azure session"
+  kind=$(az account show --query user.type -o tsv) || stop "Azure session"
+  [[ $tenant == "$EXPECTED_TENANT_ID" && $principal == "$EXPECTED_PRINCIPAL" ]] ||
+    stop "unexpected identity"
+  [[ $kind == servicePrincipal ]] || stop "not a service principal"
+  SECRET_FILE="$(mktemp)" || stop "temporary file"
+  # A closed terminal sends a second signal, so ignore signals while removing.
+  trap 'trap "" HUP INT TERM; rm -f "$SECRET_FILE"' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  az ad app credential reset --id "$CLIENT_ID" --append \
+    --display-name "$ROTATION_LABEL" --years 1 --query password -o tsv |
+    tr -d '\r\n' > "$SECRET_FILE" || stop "generation, check for a new credential"
+  test -s "$SECRET_FILE" || stop "empty value, check for a new credential"
+  "$SECRET_CLI" secret set "$SECRET_NAME" "$ROUTE" --file "$SECRET_FILE" > /dev/null ||
+    stop "delivery, a new credential exists"
+)
 ```
 
-Important:
-
-- Use the client secret value, not the secret ID.
-- Strip trailing newlines before injecting into consumers.
-- Prefer `--from-literal` for Kubernetes secret keys when the source value is a
-  single credential string.
+If generation or delivery fails, check for an appended credential with the
+owner before retrying. Use the value, never the secret ID. If you also have
+approval to update Kubernetes, put that step inside the subshell immediately
+after the writer succeeds. Use `--from-file="clientSecret=$SECRET_FILE"` so
+the value stays out of arguments. The file is removed when the subshell exits.
 
 ## Argo CD Specifics
 

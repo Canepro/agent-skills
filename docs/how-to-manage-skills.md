@@ -99,6 +99,13 @@ This portable repository owns the copied `last30days` skill. Its exact upstream
 commit and per-file SHA-256 hashes live in `vendor-skills.lock`; its MIT license
 is retained as `skills/last30days/LICENSE.txt`. Generate the lock from the
 canonical upstream Git index with automatic line-ending conversion disabled.
+Keep the unmodified upstream guide at `vendor/last30days/SKILL.md.upstream`
+with a copy of the license. The installed `skills/last30days/SKILL.md` is a
+local guide that avoids unattended credential discovery. On update, check
+the engine for new setup behavior, refresh the version and attribution in
+the local guide, and compute its hash separately. Keep its `local/` entry
+in the lock when refreshing upstream files. Run `scripts/check-vendor-skills.sh`
+and the isolated installation checks before publishing.
 The narrow `.gitattributes` whitespace rule lets us preserve upstream whitespace
 without weakening checks for files this repository owns.
 
@@ -193,7 +200,8 @@ This mirrors private skills one way from `~/.agents/skills` into `~/.claude/skil
 - If a skill is intentionally local, keep its canonical copy under `~/.agents/skills`, mirror it with `sync-installed-extras.sh --sync`, and keep it out of the manifests instead of promoting it by accident.
 - If a skill is vendored from an upstream author, preserve its upstream
   package exactly, pin it in `vendor-skills.lock`, and route around it in local
-  docs or wrapper skills.
+  docs or wrapper skills. If unattended setup could expose credentials, follow the
+  local entry point rule in [Vendored upstream skills](#vendored-upstream-skills).
 - Treat local installed trees as outputs, not the source of truth. `~/.claude/skills/<skill-name>/` directories are installed from the repo just like the Codex, agents, and Cursor trees.
 - Do not refresh `system-skills.lock` casually; only do it after an intentional Codex upgrade review.
 - After meaningful changes: install, check drift, commit, push. Run the optional backup helper only when you maintain a local mirror.

@@ -3,7 +3,10 @@
 # commit: d05389d39b2ce09a13f71b01e68562f077c766df
 133b60f94a87f03f65212674a15eb4be36791956600f9cf9057cb2d3d66946b1 skills/last30days/.skillignore skills/last30days/.skillignore
 31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab skills/last30days/LICENSE.txt LICENSE
-cad0d0f0459f05692dddf14ec11d6d9ae9e8e5f1b3a1b7ddb132b4fc6967c5fe skills/last30days/SKILL.md skills/last30days/SKILL.md
+31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab vendor/last30days/LICENSE.txt LICENSE
+cad0d0f0459f05692dddf14ec11d6d9ae9e8e5f1b3a1b7ddb132b4fc6967c5fe vendor/last30days/SKILL.md.upstream skills/last30days/SKILL.md
+# Local entry point. Keep the upstream guide outside skill discovery.
+507dd4663c762fac96e30d07661f82f5b0783de9d534956a81bcef292c2c957a skills/last30days/SKILL.md local/last30days/SKILL.md
 f46e7f09d3118dee7324ac165391ccb7ffe55323d1d75304e34062017913939c skills/last30days/agents/openai.yaml skills/last30days/agents/openai.yaml
 92704fa189ea77fb5397c39326a2155bcfb4ca4f0baf577191a49cff5db277cc skills/last30days/assets/aging-portrait.jpeg skills/last30days/assets/aging-portrait.jpeg
 d85ef20d37a067d645bc80b7179fd09644d6c42c8c85dbdc84bb877fbd051d10 skills/last30days/assets/claude-code-rap.mp3 skills/last30days/assets/claude-code-rap.mp3
