@@ -77,8 +77,10 @@ requested OAuth scopes and keep group-claim/RBAC handling in the app config.
 ## Client Secret Handling Pattern
 
 Use the deployment service principal approved for this app. Get its expected
-tenant and principal name from the deployment record. Stop if its session is
-missing or the identity differs. Never use a personal session for rotation.
+tenant and client ID from the deployment record. Set `EXPECTED_PRINCIPAL` to
+that client ID, which Azure CLI reports as the signed-in name of a service
+principal. Stop if its session is missing or the identity differs. Never use a
+personal session for rotation.
 
 This Bash example assumes a noninteractive secret writer with the file
 interface shown below. Set `SECRET_CLI` to the trusted absolute executable
@@ -90,21 +92,25 @@ creating a credential. Keep the old credential until the new one works.
   set -euo pipefail
   set +x
   umask 077
+  # Explicit exits: set -e is ignored when a caller tests this block's status.
+  stop() { printf 'Rotation stopped: %s\n' "$1" >&2; exit 1; }
   : "${EXPECTED_TENANT_ID:?}" "${EXPECTED_PRINCIPAL:?}" "${SECRET_CLI:?}"
   : "${CLIENT_ID:?}" "${ROTATION_LABEL:?}" "${SECRET_NAME:?}" "${ROUTE:?}"
-  [[ $SECRET_CLI == /* && -f $SECRET_CLI && -x $SECRET_CLI ]]
-  tenant=$(az account show --query tenantId -o tsv)
-  principal=$(az account show --query user.name -o tsv)
-  kind=$(az account show --query user.type -o tsv)
-  [[ $tenant == "$EXPECTED_TENANT_ID" && $principal == "$EXPECTED_PRINCIPAL" ]]
-  [[ $kind == servicePrincipal ]]
-  SECRET_FILE="$(mktemp)"
+  [[ $SECRET_CLI == /* && -f $SECRET_CLI && -x $SECRET_CLI ]] || stop "secret writer"
+  tenant=$(az account show --query tenantId -o tsv) || stop "Azure session"
+  principal=$(az account show --query user.name -o tsv) || stop "Azure session"
+  kind=$(az account show --query user.type -o tsv) || stop "Azure session"
+  [[ $tenant == "$EXPECTED_TENANT_ID" && $principal == "$EXPECTED_PRINCIPAL" ]] ||
+    stop "unexpected identity"
+  [[ $kind == servicePrincipal ]] || stop "not a service principal"
+  SECRET_FILE="$(mktemp)" || stop "temporary file"
   trap 'rm -f "$SECRET_FILE"' EXIT
   az ad app credential reset --id "$CLIENT_ID" --append \
     --display-name "$ROTATION_LABEL" --years 1 --query password -o tsv |
-    tr -d '\r\n' > "$SECRET_FILE"
-  test -s "$SECRET_FILE"
-  "$SECRET_CLI" secret set "$SECRET_NAME" "$ROUTE" --file "$SECRET_FILE"
+    tr -d '\r\n' > "$SECRET_FILE" || stop "generation, check for a new credential"
+  test -s "$SECRET_FILE" || stop "empty value, check for a new credential"
+  "$SECRET_CLI" secret set "$SECRET_NAME" "$ROUTE" --file "$SECRET_FILE" > /dev/null ||
+    stop "delivery, a new credential exists"
 )
 ```
 
